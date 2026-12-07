@@ -1,0 +1,9 @@
+project_id  = "banking-data-project-516317"
+region      = "us-central1"
+environment = "lab"
+
+labels = {
+  project     = "banking-data-platform"
+  environment = "lab"
+  managed_by  = "terraform"
+}
