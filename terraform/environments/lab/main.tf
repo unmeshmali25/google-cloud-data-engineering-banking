@@ -1,5 +1,5 @@
 # Lab environment composition for the banking data platform.
-# Modules are stubbed; implement resources inside each module next.
+# Foundation APIs, IAM, and networking are implemented; remaining modules are stubbed for upcoming PRs.
 
 locals {
   name_prefix = "banking-${var.environment}"
@@ -11,6 +11,8 @@ module "iam" {
   project_id  = var.project_id
   name_prefix = local.name_prefix
   labels      = var.labels
+
+  depends_on = [google_project_service.foundation]
 }
 
 module "networking" {
@@ -20,6 +22,8 @@ module "networking" {
   region      = var.region
   name_prefix = local.name_prefix
   labels      = var.labels
+
+  depends_on = [google_project_service.foundation]
 }
 
 module "storage" {
