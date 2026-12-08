@@ -28,6 +28,10 @@ locals {
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
   ])
+
+  composer_apis = toset([
+    "composer.googleapis.com",
+  ])
 }
 
 resource "google_project_service" "foundation" {
@@ -77,6 +81,15 @@ resource "google_project_service" "dataflow" {
 
 resource "google_project_service" "cicd" {
   for_each = local.cicd_apis
+
+  project                    = var.project_id
+  service                    = each.value
+  disable_dependent_services = false
+  disable_on_destroy         = false
+}
+
+resource "google_project_service" "composer" {
+  for_each = local.composer_apis
 
   project                    = var.project_id
   service                    = each.value

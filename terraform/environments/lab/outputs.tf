@@ -158,3 +158,18 @@ output "cloudbuild_trigger_id" {
   description = "Cloud Build GitHub trigger ID (null until enable_github_trigger = true)"
   value       = module.cicd.trigger_id
 }
+
+output "composer_environment_name" {
+  description = "Cloud Composer environment name (null when disabled)"
+  value       = try(module.composer[0].environment_name, null)
+}
+
+output "composer_airflow_uri" {
+  description = "URL of the Airflow web UI (null when disabled)"
+  value       = try(module.composer[0].airflow_uri, null)
+}
+
+output "composer_dag_gcs_prefix" {
+  description = "GCS bucket prefix where Airflow DAGs are stored (null when disabled)"
+  value       = try(module.composer[0].dag_gcs_prefix, null)
+}
