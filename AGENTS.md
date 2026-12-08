@@ -22,7 +22,7 @@ Project-specific context and guardrails automatically loaded across coding sessi
 - `NOTES.md` — Local-only (gitignored) running study notes and PR log.
 
 ## Workflow & Style Preferences
-- Work on feature branches (`feat/...`, `docs/...`), open PRs against `main` with `gh pr create`, and wait for merge before syncing `main` and deleting the local branch.
+- Work on feature branches (`feat/...`, `docs/...`), always write PR descriptions using the `pr-writer` skill before opening PRs against `main` with `gh pr create`, and wait for merge before syncing `main` and deleting the local branch.
 - Before Terraform PRs, verify with `terraform fmt -check -recursive terraform`, `terraform validate`, and `terraform plan` (plus a dry-run `-var="enable_<service>=true"` plan for cost-gated modules without applying).
 - After a PR is merged, update local `NOTES.md` (`## PR Log`, subsectioned by PR with a **single-line what + why**), sync `main`, and delete the merged local branch.
 - Keep conceptual explanations short and plain. Keep `README.md` high-level and scannable (no Mermaid diagrams unless requested).
