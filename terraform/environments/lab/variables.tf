@@ -24,3 +24,9 @@ variable "labels" {
     managed_by  = "terraform"
   }
 }
+
+variable "enable_cloud_sql" {
+  description = "Enable the Cloud SQL PostgreSQL instance (billable while running; keep false when idle)"
+  type        = bool
+  default     = false
+}

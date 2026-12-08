@@ -1,6 +1,6 @@
 # Lab environment composition for the banking data platform.
-# Foundation (APIs, IAM, networking) and Data Layer (storage, bigquery, pubsub) are implemented;
-# remaining compute/source modules are stubbed for upcoming PRs.
+# Foundation (APIs, IAM, networking), Data Layer (storage, bigquery, pubsub), and
+# cost-gated Cloud SQL are implemented; remaining compute modules are stubbed for upcoming PRs.
 
 locals {
   name_prefix = "banking-${var.environment}"
@@ -39,14 +39,19 @@ module "storage" {
 }
 
 module "cloud_sql" {
+  count  = var.enable_cloud_sql ? 1 : 0
   source = "../../modules/cloud_sql"
 
   project_id  = var.project_id
   region      = var.region
   name_prefix = local.name_prefix
   labels      = var.labels
+  network_id  = module.networking.network_id
 
-  # network_id = module.networking.network_id
+  depends_on = [
+    google_project_service.cloud_sql,
+    module.networking,
+  ]
 }
 
 module "pubsub" {

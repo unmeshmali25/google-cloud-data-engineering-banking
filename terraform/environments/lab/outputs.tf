@@ -87,3 +87,34 @@ output "transactions_dlq_subscription_name" {
   description = "Name of the transactions dead-letter Pub/Sub subscription"
   value       = module.pubsub.transactions_dlq_subscription_name
 }
+
+output "cloud_sql_instance_name" {
+  description = "Cloud SQL instance name (null when disabled)"
+  value       = try(module.cloud_sql[0].instance_name, null)
+}
+
+output "cloud_sql_connection_name" {
+  description = "Cloud SQL instance connection name (null when disabled)"
+  value       = try(module.cloud_sql[0].instance_connection_name, null)
+}
+
+output "cloud_sql_private_ip" {
+  description = "Private IP address of the Cloud SQL instance (null when disabled)"
+  value       = try(module.cloud_sql[0].private_ip_address, null)
+}
+
+output "cloud_sql_database_name" {
+  description = "Core banking database name (null when disabled)"
+  value       = try(module.cloud_sql[0].database_name, null)
+}
+
+output "cloud_sql_db_user" {
+  description = "Application database user name (null when disabled)"
+  value       = try(module.cloud_sql[0].db_user, null)
+}
+
+output "cloud_sql_db_password" {
+  description = "Generated password for the application database user (null when disabled)"
+  value       = try(module.cloud_sql[0].db_password, null)
+  sensitive   = true
+}
