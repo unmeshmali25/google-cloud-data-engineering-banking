@@ -36,3 +36,9 @@ variable "enable_dataproc" {
   type        = bool
   default     = false
 }
+
+variable "enable_github_trigger" {
+  description = "Enable Cloud Build GitHub trigger (requires one-time GitHub App link in GCP Console)"
+  type        = bool
+  default     = false
+}

@@ -1,0 +1,21 @@
+# Cloud Build pipeline for deploying banking data platform code to GCS / Artifact Registry.
+# Uses CLOUD_LOGGING_ONLY so builds run cleanly under least-privilege banking-lab-cicd-sa.
+
+substitutions:
+  _SCRIPTS_BUCKET: "banking-lab-scripts-banking-data-project-516317"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - id: "sync-pipelines-to-gcs"
+    name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        if [ -d "pipelines" ]; then
+          gcloud storage rsync --recursive pipelines "gs://${_SCRIPTS_BUCKET}/pipelines"
+        else
+          echo "No pipelines/ directory yet — skipping GCS sync."
+        fi

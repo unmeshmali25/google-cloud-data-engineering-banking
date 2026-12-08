@@ -23,6 +23,11 @@ locals {
   dataflow_apis = toset([
     "dataflow.googleapis.com",
   ])
+
+  cicd_apis = toset([
+    "artifactregistry.googleapis.com",
+    "cloudbuild.googleapis.com",
+  ])
 }
 
 resource "google_project_service" "foundation" {
@@ -63,6 +68,15 @@ resource "google_project_service" "dataproc" {
 
 resource "google_project_service" "dataflow" {
   for_each = local.dataflow_apis
+
+  project                    = var.project_id
+  service                    = each.value
+  disable_dependent_services = false
+  disable_on_destroy         = false
+}
+
+resource "google_project_service" "cicd" {
+  for_each = local.cicd_apis
 
   project                    = var.project_id
   service                    = each.value

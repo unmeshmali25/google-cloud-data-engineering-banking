@@ -1,6 +1,5 @@
 # Lab environment composition for the banking data platform.
-# Foundation (APIs, IAM, networking), Data Layer (storage, bigquery, pubsub), Dataflow prerequisites,
-# Cloud SQL (cost-gated), and Dataproc (cost-gated) are implemented; remaining modules are stubbed for upcoming PRs.
+# All modules except Cloud Composer are implemented; Composer remains stubbed for the final PR.
 
 locals {
   name_prefix = "banking-${var.environment}"
@@ -129,8 +128,17 @@ module "composer" {
 module "cicd" {
   source = "../../modules/cicd"
 
-  project_id  = var.project_id
-  region      = var.region
-  name_prefix = local.name_prefix
-  labels      = var.labels
+  project_id            = var.project_id
+  region                = var.region
+  name_prefix           = local.name_prefix
+  labels                = var.labels
+  cicd_sa_email         = module.iam.cicd_sa_email
+  scripts_bucket_name   = module.storage.scripts_bucket_name
+  enable_github_trigger = var.enable_github_trigger
+
+  depends_on = [
+    google_project_service.cicd,
+    module.iam,
+    module.storage,
+  ]
 }
