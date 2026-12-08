@@ -148,3 +148,13 @@ output "dataflow_temp_location" {
   description = "GCS path for Dataflow job temporary files"
   value       = module.dataflow.temp_location
 }
+
+output "artifact_registry_repo_url" {
+  description = "Artifact Registry Docker repository URL"
+  value       = module.cicd.artifact_registry_repo_url
+}
+
+output "cloudbuild_trigger_id" {
+  description = "Cloud Build GitHub trigger ID (null until enable_github_trigger = true)"
+  value       = module.cicd.trigger_id
+}
