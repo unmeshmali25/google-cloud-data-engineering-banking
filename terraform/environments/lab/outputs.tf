@@ -118,3 +118,18 @@ output "cloud_sql_db_password" {
   value       = try(module.cloud_sql[0].db_password, null)
   sensitive   = true
 }
+
+output "dataproc_cluster_name" {
+  description = "Dataproc cluster name (null when disabled)"
+  value       = try(module.dataproc[0].cluster_name, null)
+}
+
+output "dataproc_cluster_region" {
+  description = "Dataproc cluster region (null when disabled)"
+  value       = try(module.dataproc[0].region, null)
+}
+
+output "dataproc_staging_bucket" {
+  description = "Dataproc staging bucket name (null when disabled)"
+  value       = try(module.dataproc[0].staging_bucket, null)
+}

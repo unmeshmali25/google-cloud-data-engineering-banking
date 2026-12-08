@@ -30,3 +30,9 @@ variable "enable_cloud_sql" {
   type        = bool
   default     = false
 }
+
+variable "enable_dataproc" {
+  description = "Enable the Dataproc single-node Spark cluster (billable while running; keep false when idle)"
+  type        = bool
+  default     = false
+}
