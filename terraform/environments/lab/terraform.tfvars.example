@@ -10,3 +10,4 @@ labels = {
 
 # Cost-gated resources (keep false when idle to avoid hourly charges)
 enable_cloud_sql = false
+enable_dataproc  = false

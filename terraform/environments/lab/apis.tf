@@ -15,6 +15,10 @@ locals {
   cloud_sql_apis = toset([
     "sqladmin.googleapis.com",
   ])
+
+  dataproc_apis = toset([
+    "dataproc.googleapis.com",
+  ])
 }
 
 resource "google_project_service" "foundation" {
@@ -37,6 +41,15 @@ resource "google_project_service" "data_layer" {
 
 resource "google_project_service" "cloud_sql" {
   for_each = local.cloud_sql_apis
+
+  project                    = var.project_id
+  service                    = each.value
+  disable_dependent_services = false
+  disable_on_destroy         = false
+}
+
+resource "google_project_service" "dataproc" {
+  for_each = local.dataproc_apis
 
   project                    = var.project_id
   service                    = each.value

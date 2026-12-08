@@ -1,6 +1,6 @@
 # Lab environment composition for the banking data platform.
-# Foundation (APIs, IAM, networking), Data Layer (storage, bigquery, pubsub), and
-# cost-gated Cloud SQL are implemented; remaining compute modules are stubbed for upcoming PRs.
+# Foundation (APIs, IAM, networking), Data Layer (storage, bigquery, pubsub), Cloud SQL (cost-gated),
+# and Dataproc (cost-gated) are implemented; remaining compute modules are stubbed for upcoming PRs.
 
 locals {
   name_prefix = "banking-${var.environment}"
@@ -76,15 +76,23 @@ module "bigquery" {
 }
 
 module "dataproc" {
+  count  = var.enable_dataproc ? 1 : 0
   source = "../../modules/dataproc"
 
-  project_id  = var.project_id
-  region      = var.region
-  name_prefix = local.name_prefix
-  labels      = var.labels
+  project_id            = var.project_id
+  region                = var.region
+  name_prefix           = local.name_prefix
+  labels                = var.labels
+  subnet_self_link      = module.networking.subnet_self_link
+  service_account_email = module.iam.dataproc_sa_email
+  staging_bucket_name   = module.storage.scripts_bucket_name
 
-  # network_id = module.networking.network_id
-  # subnet_id  = module.networking.subnet_id
+  depends_on = [
+    google_project_service.dataproc,
+    module.iam,
+    module.networking,
+    module.storage,
+  ]
 }
 
 module "composer" {
