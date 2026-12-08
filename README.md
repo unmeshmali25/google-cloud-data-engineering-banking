@@ -1,20 +1,60 @@
-# End-to-End GCP Data Engineering Project — Banking Domain
+# End-to-End Banking Data Platform on Google Cloud
 
-## Purpose
+## Executive Summary
 
-This project implements an end-to-end banking data platform on Google Cloud Platform (GCP), following the Udemy course [*A Real Banking Project on Google Cloud for Data Engineers*](https://www.udemy.com/course/end-to-end-gcp-data-engineering-project-banking-domain/). It ingests both batch core-banking records and real-time financial transactions into a **Medallion Architecture (Bronze → Silver → Gold)** with Fact/Dimension modeling and SCD Type 2 history tracking, provisioned reproducibly using **Terraform**.
+This repository builds a production-style banking data platform on **Google Cloud Platform (GCP)**, inspired by [*A Real Banking Project on Google Cloud for Data Engineers*](https://www.udemy.com/course/end-to-end-gcp-data-engineering-project-banking-domain/). It unifies batch core-banking records and real-time financial transactions into an analytics-ready **Medallion Lakehouse (Bronze → Silver → Gold)** with Fact/Dimension modeling and Slowly Changing Dimension (SCD Type 2) history tracking.
 
-## Services & Why We Use Them
+All cloud infrastructure is provisioned reproducibly with **Terraform** using least-privilege IAM, private VPC networking, and built-in **cost gates** so the lab environment stays at **$0 when idle**.
 
-| Service | Role | Why We Use It |
+## How the Platform Works
+
+1. **Ingest (Batch + Streaming):** Transactional banking records from **Cloud SQL (PostgreSQL)** and real-time transaction events from **Cloud Pub/Sub** are ingested into **Google Cloud Storage (GCS)** raw landing zones using serverless **Cloud Dataflow (Apache Beam)**.
+2. **Transform & Model (Medallion):** **Cloud Dataproc (PySpark)** cleanses, validates, and transforms raw data into **BigQuery** across three layers — **Bronze** (raw), **Silver** (deduplicated, SCD Type 2 history), and **Gold** (BI-ready facts and dimensions).
+3. **Orchestrate & Deploy:** **Cloud Composer (Airflow)** schedules end-to-end pipeline dependencies, while **Cloud Build** and **Artifact Registry** automate deployments from GitHub.
+
+## GCP Architecture Overview
+
+| Service | Layer | Purpose |
 | --- | --- | --- |
-| **Cloud SQL** | Transactional source database (OLTP) | Simulates a core banking operational database (customers, accounts, transactions) for batch ingestion. |
-| **Cloud Pub/Sub** | Real-time event ingestion | Reliable, decoupled messaging backbone for streaming live financial transactions. |
-| **Google Cloud Storage (GCS)** | Data Lake & staging layer | Durable, low-cost object storage for raw landing files, scripts, and staging zones. |
-| **Cloud Dataflow (Apache Beam)** | Serverless batch & streaming ingestion | Moves batch records from Cloud SQL and streaming events from Pub/Sub into GCS raw landing zones. |
-| **Cloud Dataproc (PySpark)** | Distributed processing | Managed Apache Spark for scalable cleansing, data-quality checks, and SCD Type 2 transformations. |
-| **BigQuery** | Enterprise Data Warehouse | Serverless analytical warehouse hosting Bronze, Silver, and Gold datasets for SQL analytics and BI reporting. |
-| **Cloud Composer (Apache Airflow)** | Workflow orchestration | Managed Airflow to schedule, monitor, and manage pipeline dependencies. |
-| **Cloud Build & GitHub** | CI/CD | Automates testing and deployment of pipeline and infrastructure changes. |
-| **IAM & Service Accounts** | Security & access control | Enforces least-privilege permissions across all pipeline components. |
-| **Terraform** | Infrastructure as Code (IaC) | Commissions, version-controls, and tears down GCP resources reproducibly while keeping lab costs controlled. |
+| **VPC & Private Networking** | Foundation | Isolated custom VPC with Private Google Access, Private Service Access peering, and GKE secondary CIDRs. |
+| **IAM & Service Accounts** | Security | Dedicated least-privilege service accounts per workload (Dataproc, Dataflow, Composer, Pub/Sub, CI/CD). |
+| **Cloud SQL (PostgreSQL 15)** | Source (OLTP) | Private-IP operational core-banking database (customers, accounts, transactions). |
+| **Cloud Pub/Sub** | Source (Streaming) | Decoupled real-time event backbone with dead-letter queue (DLQ) retry handling. |
+| **Google Cloud Storage (GCS)** | Data Lake | Raw landing, pipeline scripts/staging, and lifecycle-managed archive buckets. |
+| **Cloud Dataflow (Apache Beam)** | Ingestion | Serverless batch and streaming ingestion from Cloud SQL and Pub/Sub into GCS. |
+| **Cloud Dataproc (PySpark)** | Processing | Managed Spark compute for cleansing, data-quality checks, and SCD Type 2 transforms into BigQuery. |
+| **BigQuery** | Data Warehouse | Serverless analytical warehouse hosting Bronze, Silver, and Gold datasets. |
+| **Cloud Composer 2 (Airflow)** | Orchestration | Managed Airflow environment coordinating multi-step data pipelines. |
+| **Cloud Build & Artifact Registry** | CI/CD | Automated build/sync pipeline and Docker image repository with cleanup policies. |
+
+## Cost-Control Highlights
+
+- **$0 Idle Baseline:** Networking, IAM, GCS, BigQuery, Pub/Sub, Dataflow prerequisites, Artifact Registry, and Cloud Build incur $0 while idle.
+- **On-Demand Compute Gates:** Hourly-billed services (`enable_cloud_sql`, `enable_dataproc`, `enable_composer`) default to `false` in Terraform so they are created only during active lab sessions and torn down cleanly afterward.
+- **Built-In Safeguards:** Dataproc includes a 30-minute idle auto-delete TTL, GCS/Artifact Registry enforce retention cleanup policies, and Cloud SQL uses a random name suffix for clean teardown/recreate cycles.
+
+## Repository Structure
+
+```text
+├── terraform/
+│   ├── environments/lab/   # Lab environment wiring, APIs, variables, and cost gates
+│   └── modules/            # 10 reusable GCP Terraform modules
+├── cloudbuild.yaml         # Cloud Build pipeline definition
+└── AGENTS.md               # Coding-agent context and safety guardrails
+```
+
+## Quick Start (Infrastructure)
+
+```bash
+cp terraform/environments/lab/terraform.tfvars.example terraform/environments/lab/terraform.tfvars
+terraform -chdir=terraform/environments/lab init
+terraform -chdir=terraform/environments/lab plan
+terraform -chdir=terraform/environments/lab apply
+```
+
+To spin up an hourly-billed service for a lab session (and tear it back down afterward):
+
+```bash
+terraform -chdir=terraform/environments/lab apply -var="enable_cloud_sql=true"
+terraform -chdir=terraform/environments/lab apply -var="enable_cloud_sql=false"
+```
