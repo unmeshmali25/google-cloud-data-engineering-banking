@@ -5,10 +5,25 @@ locals {
     "compute.googleapis.com",
     "servicenetworking.googleapis.com",
   ])
+
+  data_layer_apis = toset([
+    "storage.googleapis.com",
+    "bigquery.googleapis.com",
+    "pubsub.googleapis.com",
+  ])
 }
 
 resource "google_project_service" "foundation" {
   for_each = local.foundation_apis
+
+  project                    = var.project_id
+  service                    = each.value
+  disable_dependent_services = false
+  disable_on_destroy         = false
+}
+
+resource "google_project_service" "data_layer" {
+  for_each = local.data_layer_apis
 
   project                    = var.project_id
   service                    = each.value
