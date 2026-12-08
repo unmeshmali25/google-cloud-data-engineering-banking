@@ -1,5 +1,6 @@
 # Lab environment composition for the banking data platform.
-# Foundation APIs, IAM, and networking are implemented; remaining modules are stubbed for upcoming PRs.
+# Foundation (APIs, IAM, networking) and Data Layer (storage, bigquery, pubsub) are implemented;
+# remaining compute/source modules are stubbed for upcoming PRs.
 
 locals {
   name_prefix = "banking-${var.environment}"
@@ -33,6 +34,8 @@ module "storage" {
   region      = var.region
   name_prefix = local.name_prefix
   labels      = var.labels
+
+  depends_on = [google_project_service.data_layer]
 }
 
 module "cloud_sql" {
@@ -52,6 +55,8 @@ module "pubsub" {
   project_id  = var.project_id
   name_prefix = local.name_prefix
   labels      = var.labels
+
+  depends_on = [google_project_service.data_layer]
 }
 
 module "bigquery" {
@@ -61,6 +66,8 @@ module "bigquery" {
   region      = var.region
   name_prefix = local.name_prefix
   labels      = var.labels
+
+  depends_on = [google_project_service.data_layer]
 }
 
 module "dataproc" {
