@@ -19,6 +19,10 @@ locals {
   dataproc_apis = toset([
     "dataproc.googleapis.com",
   ])
+
+  dataflow_apis = toset([
+    "dataflow.googleapis.com",
+  ])
 }
 
 resource "google_project_service" "foundation" {
@@ -50,6 +54,15 @@ resource "google_project_service" "cloud_sql" {
 
 resource "google_project_service" "dataproc" {
   for_each = local.dataproc_apis
+
+  project                    = var.project_id
+  service                    = each.value
+  disable_dependent_services = false
+  disable_on_destroy         = false
+}
+
+resource "google_project_service" "dataflow" {
+  for_each = local.dataflow_apis
 
   project                    = var.project_id
   service                    = each.value

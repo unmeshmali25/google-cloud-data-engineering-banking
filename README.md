@@ -11,6 +11,7 @@ This project implements an end-to-end banking data platform on Google Cloud Plat
 | **Cloud SQL** | Transactional source database (OLTP) | Simulates a core banking operational database (customers, accounts, transactions) for batch ingestion. |
 | **Cloud Pub/Sub** | Real-time event ingestion | Reliable, decoupled messaging backbone for streaming live financial transactions. |
 | **Google Cloud Storage (GCS)** | Data Lake & staging layer | Durable, low-cost object storage for raw landing files, scripts, and staging zones. |
+| **Cloud Dataflow (Apache Beam)** | Serverless batch & streaming ingestion | Moves batch records from Cloud SQL and streaming events from Pub/Sub into GCS raw landing zones. |
 | **Cloud Dataproc (PySpark)** | Distributed processing | Managed Apache Spark for scalable cleansing, data-quality checks, and SCD Type 2 transformations. |
 | **BigQuery** | Enterprise Data Warehouse | Serverless analytical warehouse hosting Bronze, Silver, and Gold datasets for SQL analytics and BI reporting. |
 | **Cloud Composer (Apache Airflow)** | Workflow orchestration | Managed Airflow to schedule, monitor, and manage pipeline dependencies. |
