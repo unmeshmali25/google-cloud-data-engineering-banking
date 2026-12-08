@@ -1,5 +1,5 @@
 # Lab environment composition for the banking data platform.
-# All modules except Cloud Composer are implemented; Composer remains stubbed for the final PR.
+# All lab Terraform modules are implemented; Cloud SQL, Dataproc, and Cloud Composer are cost-gated off by default.
 
 locals {
   name_prefix = "banking-${var.environment}"
@@ -114,15 +114,40 @@ module "dataflow" {
 }
 
 module "composer" {
+  count  = var.enable_composer ? 1 : 0
   source = "../../modules/composer"
 
-  project_id  = var.project_id
-  region      = var.region
-  name_prefix = local.name_prefix
-  labels      = var.labels
+  project_id            = var.project_id
+  region                = var.region
+  name_prefix           = local.name_prefix
+  labels                = var.labels
+  network_self_link     = module.networking.network_self_link
+  subnet_self_link      = module.networking.subnet_self_link
+  pods_range_name       = module.networking.pods_range_name
+  services_range_name   = module.networking.services_range_name
+  service_account_email = module.iam.composer_sa_email
 
-  # network_id = module.networking.network_id
-  # subnet_id  = module.networking.subnet_id
+  airflow_env_variables = {
+    GCP_PROJECT_ID   = var.project_id
+    GCP_REGION       = var.region
+    RAW_BUCKET       = module.storage.raw_bucket_name
+    SCRIPTS_BUCKET   = module.storage.scripts_bucket_name
+    BRONZE_DATASET   = module.bigquery.bronze_dataset_id
+    SILVER_DATASET   = module.bigquery.silver_dataset_id
+    GOLD_DATASET     = module.bigquery.gold_dataset_id
+    DATAPROC_SA      = module.iam.dataproc_sa_email
+    DATAFLOW_SA      = module.dataflow.worker_sa_email
+    SUBNET_SELF_LINK = module.networking.subnet_self_link
+  }
+
+  depends_on = [
+    google_project_service.composer,
+    module.iam,
+    module.networking,
+    module.storage,
+    module.bigquery,
+    module.dataflow,
+  ]
 }
 
 module "cicd" {

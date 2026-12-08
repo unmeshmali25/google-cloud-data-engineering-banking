@@ -42,3 +42,9 @@ variable "enable_github_trigger" {
   type        = bool
   default     = false
 }
+
+variable "enable_composer" {
+  description = "Enable Cloud Composer 2 environment (highest billable service; keep false when idle)"
+  type        = bool
+  default     = false
+}
