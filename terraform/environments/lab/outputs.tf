@@ -133,3 +133,18 @@ output "dataproc_staging_bucket" {
   description = "Dataproc staging bucket name (null when disabled)"
   value       = try(module.dataproc[0].staging_bucket, null)
 }
+
+output "dataflow_worker_sa_email" {
+  description = "Email of the Dataflow worker service account"
+  value       = module.dataflow.worker_sa_email
+}
+
+output "dataflow_staging_location" {
+  description = "GCS path for Dataflow job staging files"
+  value       = module.dataflow.staging_location
+}
+
+output "dataflow_temp_location" {
+  description = "GCS path for Dataflow job temporary files"
+  value       = module.dataflow.temp_location
+}
