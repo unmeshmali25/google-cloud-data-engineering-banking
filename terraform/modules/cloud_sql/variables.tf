@@ -49,3 +49,9 @@ variable "db_user" {
   type        = string
   default     = "banking_app"
 }
+
+variable "secret_accessor_service_accounts" {
+  description = "Map of logical name to service account email granted roles/secretmanager.secretAccessor on the DB password secret"
+  type        = map(string)
+  default     = {}
+}

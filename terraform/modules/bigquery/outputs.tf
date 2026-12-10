@@ -12,3 +12,8 @@ output "gold_dataset_id" {
   description = "BigQuery dataset ID for the Gold layer"
   value       = google_bigquery_dataset.gold.dataset_id
 }
+
+output "metadata_dataset_id" {
+  description = "BigQuery dataset ID for pipeline metadata and audit logs"
+  value       = google_bigquery_dataset.metadata.dataset_id
+}

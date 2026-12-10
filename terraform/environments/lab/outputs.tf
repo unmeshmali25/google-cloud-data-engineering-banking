@@ -68,6 +68,11 @@ output "gold_dataset_id" {
   value       = module.bigquery.gold_dataset_id
 }
 
+output "metadata_dataset_id" {
+  description = "BigQuery dataset ID for pipeline metadata and audit logs"
+  value       = module.bigquery.metadata_dataset_id
+}
+
 output "transactions_topic_name" {
   description = "Name of the transactions Pub/Sub topic"
   value       = module.pubsub.transactions_topic_name
@@ -117,6 +122,11 @@ output "cloud_sql_db_password" {
   description = "Generated password for the application database user (null when disabled)"
   value       = try(module.cloud_sql[0].db_password, null)
   sensitive   = true
+}
+
+output "cloud_sql_password_secret_id" {
+  description = "Secret Manager secret ID storing the Cloud SQL password (null when disabled)"
+  value       = try(module.cloud_sql[0].db_password_secret_id, null)
 }
 
 output "dataproc_cluster_name" {

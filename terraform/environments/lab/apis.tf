@@ -32,6 +32,10 @@ locals {
   composer_apis = toset([
     "composer.googleapis.com",
   ])
+
+  secret_manager_apis = toset([
+    "secretmanager.googleapis.com",
+  ])
 }
 
 resource "google_project_service" "foundation" {
@@ -90,6 +94,15 @@ resource "google_project_service" "cicd" {
 
 resource "google_project_service" "composer" {
   for_each = local.composer_apis
+
+  project                    = var.project_id
+  service                    = each.value
+  disable_dependent_services = false
+  disable_on_destroy         = false
+}
+
+resource "google_project_service" "secret_manager" {
+  for_each = local.secret_manager_apis
 
   project                    = var.project_id
   service                    = each.value
