@@ -20,7 +20,10 @@ locals {
     "roles/dataflow.worker",
     "roles/storage.objectAdmin",
     "roles/pubsub.subscriber",
+    "roles/pubsub.publisher",
     "roles/pubsub.viewer",
+    "roles/bigquery.dataEditor",
+    "roles/bigquery.jobUser",
     "roles/cloudsql.client",
     "roles/logging.logWriter",
   ])

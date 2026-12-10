@@ -1,4 +1,4 @@
-# BigQuery datasets for Medallion architecture: bronze / silver / gold.
+# BigQuery datasets for Medallion architecture: bronze / silver / gold / metadata.
 
 terraform {
   required_providers {
@@ -38,6 +38,16 @@ resource "google_bigquery_dataset" "gold" {
   location                   = var.region
   friendly_name              = "Banking Gold (Curated)"
   description                = "Business-ready Fact and Dimension models for analytics and BI."
+  delete_contents_on_destroy = var.delete_contents_on_destroy
+  labels                     = var.labels
+}
+
+resource "google_bigquery_dataset" "metadata" {
+  dataset_id                 = "${local.dataset_prefix}_metadata"
+  project                    = var.project_id
+  location                   = var.region
+  friendly_name              = "Banking Metadata"
+  description                = "Pipeline metadata, CDC watermarks, data quality rules, and ingestion audit logs."
   delete_contents_on_destroy = var.delete_contents_on_destroy
   labels                     = var.labels
 }

@@ -47,9 +47,17 @@ module "cloud_sql" {
   labels      = var.labels
   network_id  = module.networking.network_id
 
+  secret_accessor_service_accounts = {
+    dataflow = module.dataflow.worker_sa_email
+    composer = module.iam.composer_sa_email
+  }
+
   depends_on = [
     google_project_service.cloud_sql,
+    google_project_service.secret_manager,
     module.networking,
+    module.iam,
+    module.dataflow,
   ]
 }
 
@@ -128,16 +136,18 @@ module "composer" {
   service_account_email = module.iam.composer_sa_email
 
   airflow_env_variables = {
-    GCP_PROJECT_ID   = var.project_id
-    GCP_REGION       = var.region
-    RAW_BUCKET       = module.storage.raw_bucket_name
-    SCRIPTS_BUCKET   = module.storage.scripts_bucket_name
-    BRONZE_DATASET   = module.bigquery.bronze_dataset_id
-    SILVER_DATASET   = module.bigquery.silver_dataset_id
-    GOLD_DATASET     = module.bigquery.gold_dataset_id
-    DATAPROC_SA      = module.iam.dataproc_sa_email
-    DATAFLOW_SA      = module.dataflow.worker_sa_email
-    SUBNET_SELF_LINK = module.networking.subnet_self_link
+    GCP_PROJECT_ID           = var.project_id
+    GCP_REGION               = var.region
+    RAW_BUCKET               = module.storage.raw_bucket_name
+    SCRIPTS_BUCKET           = module.storage.scripts_bucket_name
+    BRONZE_DATASET           = module.bigquery.bronze_dataset_id
+    SILVER_DATASET           = module.bigquery.silver_dataset_id
+    GOLD_DATASET             = module.bigquery.gold_dataset_id
+    METADATA_DATASET         = module.bigquery.metadata_dataset_id
+    CLOUDSQL_PASSWORD_SECRET = "${local.name_prefix}-cloudsql-password"
+    DATAPROC_SA              = module.iam.dataproc_sa_email
+    DATAFLOW_SA              = module.dataflow.worker_sa_email
+    SUBNET_SELF_LINK         = module.networking.subnet_self_link
   }
 
   depends_on = [
