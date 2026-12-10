@@ -24,3 +24,9 @@ terraform.rc
 # Local working notes (not for the repo)
 NOTES.md
 
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
