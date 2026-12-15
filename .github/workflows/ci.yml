@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate-python-sql-airflow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Airflow 2.10.5 and providers
+        run: |
+          pip install --upgrade pip
+          pip install "apache-airflow==2.10.5" "apache-airflow-providers-google" "apache-airflow-providers-openlineage" \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.11.txt"
+          pip install --no-deps "apache-airflow-providers-apache-beam==6.0.0"
+
+      - name: Compile Python and render BigQuery SQL
+        run: |
+          python -c "import pathlib, py_compile; [py_compile.compile(str(p), doraise=True) for root in ('pipelines', 'scripts', 'airflow') for p in sorted(pathlib.Path(root).rglob('*.py'))]"
+          python scripts/apply_bq_ddl.py --project-id=ci-validation --render-only >/dev/null
+          python scripts/run_bq_transforms.py --project-id=ci-validation --render-only >/dev/null
+
+      - name: Run Airflow DagBag and SQL unit tests
+        env:
+          AIRFLOW_HOME: /tmp/airflow-ci
+          REQUIRE_AIRFLOW_TESTS: "1"
+        run: |
+          python -m unittest discover -s airflow/tests -p 'test_*.py' -v
+
+      - name: Validate Cloud Build YAML
+        run: |
+          python -c "import yaml; data = yaml.safe_load(open('cloudbuild.yaml')); assert {'_SCRIPTS_BUCKET', '_ARTIFACT_REPO', '_COMPOSER_DAGS_BUCKET'} <= set(data['substitutions']); assert len(data['steps']) == 3"
+
+  validate-terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Check Terraform formatting and configuration
+        run: |
+          terraform fmt -check -recursive terraform
+          terraform -chdir=terraform/environments/lab init -backend=false
+          terraform -chdir=terraform/environments/lab validate

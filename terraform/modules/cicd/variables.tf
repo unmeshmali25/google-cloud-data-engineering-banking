@@ -25,6 +25,12 @@ variable "scripts_bucket_name" {
   type        = string
 }
 
+variable "composer_dag_gcs_prefix" {
+  description = "Cloud Composer DAGs GCS prefix (empty when Composer is disabled)"
+  type        = string
+  default     = ""
+}
+
 variable "enable_github_trigger" {
   description = "Create the GitHub push trigger (requires one-time GitHub App authorization in GCP Console)"
   type        = bool

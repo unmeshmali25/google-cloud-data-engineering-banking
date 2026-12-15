@@ -62,7 +62,16 @@ flowchart LR
 ├── terraform/
 │   ├── environments/lab/   # Lab environment wiring, APIs, variables, and cost gates
 │   └── modules/            # 10 reusable GCP Terraform modules
-├── cloudbuild.yaml         # Cloud Build pipeline definition
+├── db/                     # Alembic migrations & deterministic Core Banking PostgreSQL seeds
+├── sql/bigquery/           # Parameterized BigQuery DDLs, metadata seeds, Silver & Gold transforms
+├── pipelines/
+│   ├── dataflow/           # Apache Beam batch Cloud SQL CDC & Pub/Sub streaming pipelines
+│   └── dataproc/           # PySpark GCS Parquet -> BigQuery Bronze ingestion & DQ checks
+├── scripts/                # BigQuery DDL/transform runners & Pub/Sub synthetic producer
+├── airflow/
+│   ├── dags/               # Cloud Composer 2 orchestration DAGs and shared config
+│   └── tests/              # Offline SQL render & Airflow DagBag integrity tests
+├── cloudbuild.yaml         # Cloud Build validation & GCS asset sync pipeline
 └── AGENTS.md               # Coding-agent context and safety guardrails
 ```
 

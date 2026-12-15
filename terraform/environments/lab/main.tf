@@ -148,6 +148,7 @@ module "composer" {
     DATAPROC_SA              = module.iam.dataproc_sa_email
     DATAFLOW_SA              = module.dataflow.worker_sa_email
     SUBNET_SELF_LINK         = module.networking.subnet_self_link
+    CLOUDSQL_CONNECTION_NAME = try(module.cloud_sql[0].instance_connection_name, "")
   }
 
   depends_on = [
@@ -163,13 +164,14 @@ module "composer" {
 module "cicd" {
   source = "../../modules/cicd"
 
-  project_id            = var.project_id
-  region                = var.region
-  name_prefix           = local.name_prefix
-  labels                = var.labels
-  cicd_sa_email         = module.iam.cicd_sa_email
-  scripts_bucket_name   = module.storage.scripts_bucket_name
-  enable_github_trigger = var.enable_github_trigger
+  project_id              = var.project_id
+  region                  = var.region
+  name_prefix             = local.name_prefix
+  labels                  = var.labels
+  cicd_sa_email           = module.iam.cicd_sa_email
+  scripts_bucket_name     = module.storage.scripts_bucket_name
+  composer_dag_gcs_prefix = try(module.composer[0].dag_gcs_prefix, "")
+  enable_github_trigger   = var.enable_github_trigger
 
   depends_on = [
     google_project_service.cicd,

@@ -57,7 +57,8 @@ resource "google_cloudbuild_trigger" "main" {
   }
 
   substitutions = {
-    _SCRIPTS_BUCKET = var.scripts_bucket_name
-    _ARTIFACT_REPO  = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.docker.repository_id}"
+    _SCRIPTS_BUCKET       = var.scripts_bucket_name
+    _ARTIFACT_REPO        = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.docker.repository_id}"
+    _COMPOSER_DAGS_BUCKET = trimsuffix(trimsuffix(trimprefix(var.composer_dag_gcs_prefix, "gs://"), "/"), "/dags")
   }
 }
