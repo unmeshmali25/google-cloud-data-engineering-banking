@@ -41,7 +41,7 @@ jobs:
 
       - name: Validate Cloud Build YAML
         run: |
-          python -c "import yaml; data = yaml.safe_load(open('cloudbuild.yaml')); assert {'_SCRIPTS_BUCKET', '_ARTIFACT_REPO', '_COMPOSER_DAGS_BUCKET'} <= set(data['substitutions']); assert len(data['steps']) == 3"
+          python -c "import yaml; data = yaml.safe_load(open('cloudbuild.yaml')); assert {'_SCRIPTS_BUCKET', '_COMPOSER_DAGS_BUCKET'} <= set(data['substitutions']); assert len(data['steps']) == 3"
 
   validate-terraform:
     runs-on: ubuntu-latest

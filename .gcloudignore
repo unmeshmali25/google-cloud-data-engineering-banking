@@ -1,0 +1,11 @@
+.git/
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+NOTES.md
+INTERVIEW_PREP.md
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/

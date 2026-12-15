@@ -3,8 +3,6 @@
 
 substitutions:
   _SCRIPTS_BUCKET: "banking-lab-scripts-banking-data-project-516317"
-  # Declared because Terraform's Cloud Build trigger passes _ARTIFACT_REPO (reserved for future custom images).
-  _ARTIFACT_REPO: "us-central1-docker.pkg.dev/banking-data-project-516317/banking-lab-docker"
   _COMPOSER_DAGS_BUCKET: ""
 
 options:
@@ -17,12 +15,13 @@ steps:
     env:
       - "AIRFLOW_HOME=/tmp/airflow-ci"
       - "PYTHONPYCACHEPREFIX=/tmp/pycache"
+      - "PYTHONPATH=/tmp/pydeps"
       - "REQUIRE_AIRFLOW_TESTS=1"
     args:
       - "-c"
       - |
         set -euo pipefail
-        pip install --no-cache-dir --no-deps --user "apache-airflow-providers-apache-beam==6.0.0"
+        pip install --no-cache-dir --no-deps --target=/tmp/pydeps "apache-airflow-providers-apache-beam==6.0.0"
         python -c "import pathlib, py_compile; [py_compile.compile(str(p), doraise=True) for root in ('pipelines', 'scripts', 'airflow') for p in sorted(pathlib.Path(root).rglob('*.py'))]"
         python scripts/apply_bq_ddl.py --project-id=ci-validation --render-only >/dev/null
         python scripts/run_bq_transforms.py --project-id=ci-validation --render-only >/dev/null
