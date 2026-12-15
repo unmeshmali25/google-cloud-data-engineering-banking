@@ -9,6 +9,7 @@ locals {
   data_layer_apis = toset([
     "storage.googleapis.com",
     "bigquery.googleapis.com",
+    "bigquerystorage.googleapis.com",
     "pubsub.googleapis.com",
   ])
 
