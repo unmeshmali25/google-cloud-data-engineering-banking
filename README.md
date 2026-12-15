@@ -1,12 +1,35 @@
 # End-to-End Banking Data Platform on Google Cloud
 
-## Executive Summary
-
 This repository builds a production-style banking data platform on **Google Cloud Platform (GCP)**, inspired by [*A Real Banking Project on Google Cloud for Data Engineers*](https://www.udemy.com/course/end-to-end-gcp-data-engineering-project-banking-domain/). It unifies batch core-banking records and real-time financial transactions into an analytics-ready **Medallion Lakehouse (Bronze → Silver → Gold)** with Fact/Dimension modeling and Slowly Changing Dimension (SCD Type 2) history tracking.
 
 All cloud infrastructure is provisioned reproducibly with **Terraform** using least-privilege IAM, private VPC networking, and built-in **cost gates** so the lab environment stays at **$0 when idle**.
 
 ## How the Platform Works
+
+```mermaid
+flowchart LR
+  subgraph Sources["Banking Sources"]
+    SQL["Cloud SQL (Core Banking)"]
+    PS["Cloud Pub/Sub (Live Events)"]
+  end
+
+  subgraph Ingest["Ingestion & Quality"]
+    DFB["Dataflow (Batch)"]
+    GCS["Cloud Storage (Raw)"]
+    DP["Dataproc (PySpark)"]
+    DFS["Dataflow (Streaming)"]
+  end
+
+  subgraph Lakehouse["BigQuery Lakehouse"]
+    BR["Bronze (Raw)"]
+    SI["Silver (Cleansed & History)"]
+    GO["Gold (Executive Analytics)"]
+  end
+
+  SQL --> DFB --> GCS --> DP --> BR
+  PS --> DFS --> BR
+  BR --> SI --> GO
+```
 
 1. **Ingest (Batch + Streaming):** Transactional banking records from **Cloud SQL (PostgreSQL)** and real-time transaction events from **Cloud Pub/Sub** are ingested into **Google Cloud Storage (GCS)** raw landing zones using serverless **Cloud Dataflow (Apache Beam)**.
 2. **Transform & Model (Medallion):** **Cloud Dataproc (PySpark)** cleanses, validates, and transforms raw data into **BigQuery** across three layers — **Bronze** (raw), **Silver** (deduplicated, SCD Type 2 history), and **Gold** (BI-ready facts and dimensions).
