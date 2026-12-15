@@ -1,21 +1,47 @@
-# Cloud Build pipeline for deploying banking data platform code to GCS / Artifact Registry.
+# Cloud Build pipeline for validating and deploying banking platform assets to GCS.
 # Uses CLOUD_LOGGING_ONLY so builds run cleanly under least-privilege banking-lab-cicd-sa.
 
 substitutions:
   _SCRIPTS_BUCKET: "banking-lab-scripts-banking-data-project-516317"
+  _ARTIFACT_REPO: "us-central1-docker.pkg.dev/banking-data-project-516317/banking-lab-docker"
+  _COMPOSER_DAGS_BUCKET: ""
 
 options:
   logging: CLOUD_LOGGING_ONLY
 
 steps:
-  - id: "sync-pipelines-to-gcs"
+  - id: "validate-python-and-sql"
+    name: "python:3.11-slim"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        set -euo pipefail
+        python -c "import pathlib, py_compile; [py_compile.compile(str(p), doraise=True) for root in ('pipelines', 'scripts', 'airflow') for p in sorted(pathlib.Path(root).rglob('*.py'))]"
+        python scripts/apply_bq_ddl.py --project-id=ci-validation --render-only >/dev/null
+        python scripts/run_bq_transforms.py --project-id=ci-validation --render-only >/dev/null
+        python -m unittest discover -s airflow/tests -p 'test_*.py' -v
+
+  - id: "sync-assets-to-scripts-bucket"
     name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
     entrypoint: "bash"
     args:
       - "-c"
       - |
-        if [ -d "pipelines" ]; then
-          gcloud storage rsync --recursive pipelines "gs://${_SCRIPTS_BUCKET}/pipelines"
+        set -euo pipefail
+        gcloud storage rsync --recursive --delete-unmatched-destination-objects --exclude='(^|/)__pycache__/|\.pyc$|(^|/)tests/' pipelines "gs://${_SCRIPTS_BUCKET}/pipelines"
+        gcloud storage rsync --recursive --delete-unmatched-destination-objects sql "gs://${_SCRIPTS_BUCKET}/sql"
+        gcloud storage rsync --recursive --delete-unmatched-destination-objects --exclude='(^|/)__pycache__/|\.pyc$' scripts "gs://${_SCRIPTS_BUCKET}/scripts"
+
+  - id: "sync-dags-to-composer"
+    name: "gcr.io/google.com/cloudsdktool/cloud-sdk:slim"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        set -euo pipefail
+        if [ -n "${_COMPOSER_DAGS_BUCKET}" ]; then
+          gcloud storage rsync --recursive --delete-unmatched-destination-objects --exclude='(^|/)__pycache__/|\.pyc$' airflow/dags "gs://${_COMPOSER_DAGS_BUCKET}/dags"
         else
-          echo "No pipelines/ directory yet — skipping GCS sync."
+          echo "_COMPOSER_DAGS_BUCKET is empty — skipping Composer DAG sync."
         fi
