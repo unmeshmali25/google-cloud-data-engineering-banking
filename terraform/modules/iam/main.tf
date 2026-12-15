@@ -42,6 +42,7 @@ locals {
         "roles/dataproc.worker",
         "roles/bigquery.dataEditor",
         "roles/bigquery.jobUser",
+        "roles/bigquery.readSessionUser",
         "roles/storage.objectAdmin",
         "roles/logging.logWriter",
       ]
