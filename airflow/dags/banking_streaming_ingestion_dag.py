@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from airflow import DAG
 from airflow.operators.empty import EmptyOperator
 from airflow.providers.apache.beam.hooks.beam import BeamRunnerType
 from airflow.providers.apache.beam.operators.beam import BeamRunPythonPipelineOperator
+from airflow.providers.google.cloud.operators.dataflow import CheckJobRunning
 
 from banking_config import (
     BRONZE_DATASET,
@@ -17,12 +20,13 @@ from banking_config import (
     REGION,
     SCRIPTS_BUCKET,
     START_DATE,
+    STREAMING_JOB_NAME,
     SUBNET_SELF_LINK,
 )
 
 STREAMING_PY_FILE = f"gs://{SCRIPTS_BUCKET}/pipelines/dataflow/streaming_transactions_pipeline.py"
 
-PIPELINE_OPTIONS: dict[str, str] = {
+PIPELINE_OPTIONS: dict[str, Any] = {
     "project-id": PROJECT_ID,
     "region": REGION,
     "bronze-dataset": BRONZE_DATASET,
@@ -31,6 +35,7 @@ PIPELINE_OPTIONS: dict[str, str] = {
     "deadletter-topic": PUBSUB_DLQ_TOPIC,
     "output-table": f"{PROJECT_ID}:{BRONZE_DATASET}.bronze_streaming_transactions",
     "service-account-email": DATAFLOW_SA,
+    "no-wait": True,
 }
 if SUBNET_SELF_LINK:
     PIPELINE_OPTIONS["subnetwork"] = SUBNET_SELF_LINK
@@ -57,7 +62,9 @@ with DAG(
         pipeline_options=PIPELINE_OPTIONS,
         dataflow_config={
             "location": REGION,
-            "job_name": "banking-lab-streaming-txns-{{ ts_nodash | lower }}",
+            "job_name": STREAMING_JOB_NAME,
+            "append_job_name": False,
+            "check_if_running": CheckJobRunning.FinishIfRunning,
             "wait_until_finished": False,
         },
     )

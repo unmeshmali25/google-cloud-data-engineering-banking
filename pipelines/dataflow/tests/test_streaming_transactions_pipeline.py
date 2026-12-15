@@ -154,6 +154,12 @@ class TestStreamingTransactionsPipeline(unittest.TestCase):
             cfg["service_account_email"],
             "banking-lab-dataflow-sa@banking-data-project-516317.iam.gserviceaccount.com",
         )
+        self.assertFalse(cfg["no_wait"])
+
+        no_wait_args, _ = stp.parse_args(
+            ["--project-id", "banking-data-project-516317", "--no-wait"]
+        )
+        self.assertTrue(stp.build_runtime_config(no_wait_args)["no_wait"])
 
 
 if __name__ == "__main__":

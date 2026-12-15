@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from airflow import DAG
+from airflow.decorators import task
 from airflow.operators.empty import EmptyOperator
 from airflow.providers.google.cloud.operators.dataproc import (
     DataprocCreateClusterOperator,
-    DataprocDeleteClusterOperator,
     DataprocSubmitJobOperator,
 )
 from airflow.utils.trigger_rule import TriggerRule
@@ -25,6 +26,7 @@ from banking_config import (
     SUBNET_SELF_LINK,
 )
 
+LOGGER = logging.getLogger(__name__)
 CLUSTER_NAME = "banking-lab-bronze-{{ ts_nodash | lower }}"
 PYSPARK_MAIN_FILE = f"gs://{SCRIPTS_BUCKET}/pipelines/dataproc/bronze_gcs_to_bq.py"
 
@@ -60,6 +62,29 @@ CLUSTER_CONFIG: dict[str, Any] = {
         "idle_delete_ttl": {"seconds": 1800},
     },
 }
+
+
+@task(task_id="delete_dataproc_cluster", trigger_rule=TriggerRule.ALL_DONE)
+def delete_dataproc_cluster(cluster_name: str) -> None:
+    """Delete the ephemeral Dataproc cluster, ignoring NotFound if creation failed."""
+    from airflow.providers.google.cloud.hooks.dataproc import DataprocHook
+    from google.api_core.exceptions import NotFound
+
+    hook = DataprocHook()
+    try:
+        hook.delete_cluster(
+            project_id=PROJECT_ID,
+            region=REGION,
+            cluster_name=cluster_name,
+        )
+    except NotFound:
+        LOGGER.info(
+            "Dataproc cluster %s already absent in %s/%s; skipping deletion.",
+            cluster_name,
+            PROJECT_ID,
+            REGION,
+        )
+
 
 with DAG(
     dag_id="banking_bronze_dag",
@@ -101,14 +126,9 @@ with DAG(
         },
     )
 
-    delete_dataproc_cluster = DataprocDeleteClusterOperator(
-        task_id="delete_dataproc_cluster",
-        project_id=PROJECT_ID,
-        region=REGION,
-        cluster_name=CLUSTER_NAME,
-        trigger_rule=TriggerRule.ALL_DONE,
-    )
+    delete_cluster = delete_dataproc_cluster(cluster_name=CLUSTER_NAME)
 
     end = EmptyOperator(task_id="end")
 
-    start >> create_dataproc_cluster >> submit_bronze_pyspark_job >> delete_dataproc_cluster >> end
+    start >> create_dataproc_cluster >> submit_bronze_pyspark_job >> delete_cluster
+    [submit_bronze_pyspark_job, delete_cluster] >> end

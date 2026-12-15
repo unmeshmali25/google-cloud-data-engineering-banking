@@ -52,6 +52,7 @@ PUBSUB_DLQ_TOPIC = _env(
     "PUBSUB_DLQ_TOPIC",
     f"projects/{PROJECT_ID}/topics/banking-lab-transactions-dlq" if PROJECT_ID else "",
 )
+STREAMING_JOB_NAME = _env("STREAMING_JOB_NAME", "banking-lab-streaming-transactions")
 
 _raw_schedule = _env("MASTER_DAG_SCHEDULE", "")
 MASTER_DAG_SCHEDULE: str | None = _raw_schedule if _raw_schedule else None

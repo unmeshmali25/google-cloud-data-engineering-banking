@@ -288,6 +288,11 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
         default=300,
         help="Allowed lateness in seconds for late events (default: 300)",
     )
+    parser.add_argument(
+        "--no-wait",
+        action="store_true",
+        help="Submit asynchronously without blocking on wait_until_finish",
+    )
 
     args, beam_args = parser.parse_known_args(argv)
     if not args.project_id.strip():
@@ -337,6 +342,7 @@ def build_runtime_config(args: argparse.Namespace) -> dict[str, Any]:
         "subnetwork": args.subnetwork.strip(),
         "window_seconds": args.window_seconds,
         "allowed_lateness_seconds": args.allowed_lateness_seconds,
+        "no_wait": args.no_wait,
     }
 
 
@@ -371,27 +377,34 @@ def run(argv: list[str] | None = None) -> None:
         cfg["deadletter_topic"],
     )
 
-    with beam.Pipeline(options=pipeline_options) as pipeline:
-        raw_messages = pipeline | "ReadFromPubSub" >> ReadFromPubSub(
-            subscription=cfg["input_subscription"]
-        )
+    pipeline = beam.Pipeline(options=pipeline_options)
+    raw_messages = pipeline | "ReadFromPubSub" >> ReadFromPubSub(
+        subscription=cfg["input_subscription"]
+    )
 
-        bq_rows, deadletter_bytes = raw_messages | "ProcessBankingEvents" >> ProcessBankingEvents(
-            window_seconds=cfg["window_seconds"],
-            allowed_lateness_seconds=cfg["allowed_lateness_seconds"],
-        )
+    bq_rows, deadletter_bytes = raw_messages | "ProcessBankingEvents" >> ProcessBankingEvents(
+        window_seconds=cfg["window_seconds"],
+        allowed_lateness_seconds=cfg["allowed_lateness_seconds"],
+    )
 
-        deadletter_bytes | "WriteDeadLetter" >> WriteToPubSub(
-            topic=cfg["deadletter_topic"]
-        )
+    deadletter_bytes | "WriteDeadLetter" >> WriteToPubSub(
+        topic=cfg["deadletter_topic"]
+    )
 
-        bq_rows | "WriteToBigQuery" >> WriteToBigQuery(
-            table=cfg["output_table"],
-            method=WriteToBigQuery.Method.STREAMING_INSERTS,
-            write_disposition=BigQueryDisposition.WRITE_APPEND,
-            create_disposition=BigQueryDisposition.CREATE_NEVER,
-            insert_retry_strategy=RetryStrategy.RETRY_ON_TRANSIENT_ERROR,
-        )
+    bq_rows | "WriteToBigQuery" >> WriteToBigQuery(
+        table=cfg["output_table"],
+        method=WriteToBigQuery.Method.STREAMING_INSERTS,
+        write_disposition=BigQueryDisposition.WRITE_APPEND,
+        create_disposition=BigQueryDisposition.CREATE_NEVER,
+        insert_retry_strategy=RetryStrategy.RETRY_ON_TRANSIENT_ERROR,
+    )
+
+    result = pipeline.run()
+    job_id = result.job_id() if hasattr(result, "job_id") else None
+    if job_id:
+        LOGGER.info("Submitted streaming Dataflow job_id=%s", job_id)
+    if not cfg["no_wait"]:
+        result.wait_until_finish()
 
 
 if __name__ == "__main__":

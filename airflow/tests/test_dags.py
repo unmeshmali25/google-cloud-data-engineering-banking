@@ -7,6 +7,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DAGS_DIR = REPO_ROOT / "airflow" / "dags"
@@ -19,16 +20,28 @@ import banking_config  # noqa: E402
 
 try:
     from airflow.models import DagBag  # type: ignore[import-untyped]
+    from airflow.providers.google.cloud.operators.dataflow import (  # type: ignore[import-untyped]
+        CheckJobRunning,
+        DataflowConfiguration,
+    )
+    from google.api_core.exceptions import NotFound
 
     AIRFLOW_AVAILABLE = True
 except ImportError:
     DagBag = None  # type: ignore[assignment]
+    CheckJobRunning = None  # type: ignore[assignment]
+    DataflowConfiguration = None  # type: ignore[assignment]
+    NotFound = None  # type: ignore[assignment]
     AIRFLOW_AVAILABLE = False
+
+if os.environ.get("REQUIRE_AIRFLOW_TESTS") == "1" and not AIRFLOW_AVAILABLE:
+    raise RuntimeError("REQUIRE_AIRFLOW_TESTS=1 is set but apache-airflow is not installed")
 
 EXPECTED_DAG_IDS = {
     "banking_bq_ddl_dag",
     "banking_ingestion_dag",
     "banking_streaming_ingestion_dag",
+    "banking_streaming_stop_dag",
     "banking_bronze_dag",
     "banking_silver_dag",
     "banking_gold_dag",
@@ -138,12 +151,24 @@ class TestAirflowDagBag(unittest.TestCase):
         create_task = dag.get_task("create_dataproc_cluster")
         submit_task = dag.get_task("submit_bronze_pyspark_job")
         delete_task = dag.get_task("delete_dataproc_cluster")
+        end_task = dag.get_task("end")
 
         self.assertIn("submit_bronze_pyspark_job", create_task.downstream_task_ids)
         self.assertIn("delete_dataproc_cluster", submit_task.downstream_task_ids)
+        self.assertIn("end", submit_task.downstream_task_ids)
+        self.assertIn("end", delete_task.downstream_task_ids)
+        self.assertEqual(end_task.upstream_task_ids, {"submit_bronze_pyspark_job", "delete_dataproc_cluster"})
         self.assertEqual(delete_task.trigger_rule, "all_done")
         self.assertEqual(create_task.cluster_config["worker_config"]["num_instances"], 0)
         self.assertIn("subnetwork_uri", create_task.cluster_config["gce_cluster_config"])
+
+        import banking_bronze_dag  # noqa: E402
+
+        mock_hook = MagicMock()
+        mock_hook.delete_cluster.side_effect = NotFound("Cluster already absent")
+        with patch("airflow.providers.google.cloud.hooks.dataproc.DataprocHook", return_value=mock_hook):
+            banking_bronze_dag.delete_dataproc_cluster.function(cluster_name="missing-cluster")
+        mock_hook.delete_cluster.assert_called_once()
 
     def test_silver_dag_dims_precede_fact_transactions(self) -> None:
         dag = self.dagbag.dags["banking_silver_dag"]
@@ -204,7 +229,24 @@ class TestAirflowDagBag(unittest.TestCase):
         streaming_task = streaming_dag.get_task("launch_streaming_dataflow")
         self.assertIn("input-subscription", streaming_task.pipeline_options)
         self.assertIn("deadletter-topic", streaming_task.pipeline_options)
+        self.assertIs(streaming_task.pipeline_options["no-wait"], True)
+        self.assertFalse(streaming_task.dataflow_config["append_job_name"])
+        self.assertEqual(
+            streaming_task.dataflow_config["check_if_running"],
+            CheckJobRunning.FinishIfRunning,
+        )
         self.assertFalse(streaming_task.dataflow_config["wait_until_finished"])
+
+        df_cfg = DataflowConfiguration(**streaming_task.dataflow_config)
+        self.assertFalse(df_cfg.append_job_name)
+        self.assertEqual(df_cfg.check_if_running, CheckJobRunning.FinishIfRunning)
+        self.assertFalse(df_cfg.wait_until_finished)
+
+    def test_streaming_stop_dag_drains_job(self) -> None:
+        stop_dag = self.dagbag.dags["banking_streaming_stop_dag"]
+        stop_task = stop_dag.get_task("drain_streaming_dataflow")
+        self.assertTrue(stop_task.drain_pipeline)
+        self.assertEqual(stop_task.job_name, banking_config.STREAMING_JOB_NAME)
 
 
 if __name__ == "__main__":
