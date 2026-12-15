@@ -6,6 +6,7 @@ USING (
     COUNT(*) AS total_transactions,
     SUM(amount) AS total_amount
   FROM `{project_id}.{silver_dataset}.fact_transactions`
+  WHERE status = 'SUCCESS'
   GROUP BY
     transaction_date,
     channel

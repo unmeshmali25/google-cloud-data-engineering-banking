@@ -14,6 +14,7 @@ except ImportError:
     import apply_bq_ddl as bq_runner
 
 DEFAULT_TRANSFORMS_DIR = bq_runner.REPO_ROOT / "sql" / "bigquery" / "transforms"
+CANONICAL_LAYER_ORDER = ("silver", "gold")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -81,13 +82,32 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def resolve_layers(raw_layers: list[str]) -> list[str]:
+    """Validate layer names and enforce canonical dependency order (silver before gold)."""
+    if not raw_layers:
+        raise ValueError("At least one transform layer must be specified")
+    unknown = [layer for layer in raw_layers if layer not in CANONICAL_LAYER_ORDER]
+    if unknown:
+        raise ValueError(
+            f"Unknown transform layer(s): {', '.join(unknown)}. "
+            f"Valid choices: {', '.join(CANONICAL_LAYER_ORDER)}"
+        )
+    requested = set(raw_layers)
+    return [layer for layer in CANONICAL_LAYER_ORDER if layer in requested]
+
+
 def collect_transform_files(sql_dir: Path, layers: list[str]) -> list[Path]:
-    """Collect transform SQL files in requested layer order and filename order."""
+    """Collect transform SQL files in canonical layer order and fail fast if missing."""
+    ordered_layers = resolve_layers(layers)
     files: list[Path] = []
-    for layer in layers:
+    for layer in ordered_layers:
         layer_dir = sql_dir / layer
-        if layer_dir.is_dir():
-            files.extend(sorted(layer_dir.glob("*.sql")))
+        if not layer_dir.is_dir():
+            raise FileNotFoundError(f"Transform layer directory not found: {layer_dir}")
+        layer_files = sorted(layer_dir.glob("*.sql"))
+        if not layer_files:
+            raise ValueError(f"No transform SQL files found in {layer_dir}")
+        files.extend(layer_files)
     return files
 
 
@@ -110,9 +130,10 @@ def main(argv: list[str] | None = None) -> int:
         "gold_dataset": args.gold_dataset.strip(),
     }
 
-    sql_files = collect_transform_files(args.sql_dir, layers)
-    if not sql_files:
-        print(f"No transform SQL files found under {args.sql_dir} for layers={layers}", file=sys.stderr)
+    try:
+        sql_files = collect_transform_files(args.sql_dir, layers)
+    except (ValueError, FileNotFoundError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
 
     rendered_entries: list[tuple[Path, str]] = []

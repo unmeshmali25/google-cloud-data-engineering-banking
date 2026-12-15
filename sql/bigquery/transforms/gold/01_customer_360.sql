@@ -32,6 +32,7 @@ USING (
       customer_id,
       MAX(transaction_ts) AS last_transaction_ts
     FROM `{project_id}.{silver_dataset}.fact_transactions`
+    WHERE status = 'SUCCESS'
     GROUP BY customer_id
   )
   SELECT

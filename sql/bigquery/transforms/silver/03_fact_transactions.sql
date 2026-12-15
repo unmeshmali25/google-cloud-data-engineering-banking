@@ -59,7 +59,8 @@ USING (
       'BATCH' AS source_system,
       1 AS source_priority
     FROM latest_batch_txns AS bt
-    JOIN latest_accounts AS a
+    -- LEFT JOIN preserves batch transactions if bronze_accounts lags; downstream DQ checks flag null customer_id/currency.
+    LEFT JOIN latest_accounts AS a
       ON bt.account_id = a.account_id
 
     UNION ALL
@@ -94,7 +95,17 @@ USING (
       source_system
     FROM (
       SELECT
-        *,
+        transaction_id,
+        account_id,
+        customer_id,
+        transaction_type,
+        amount,
+        currency,
+        channel,
+        merchant,
+        status,
+        transaction_ts,
+        source_system,
         ROW_NUMBER() OVER (
           PARTITION BY transaction_id
           ORDER BY source_priority ASC, transaction_ts DESC
@@ -103,10 +114,33 @@ USING (
     )
     WHERE rn = 1
   )
-  SELECT * FROM deduplicated
+  SELECT
+    transaction_id,
+    account_id,
+    customer_id,
+    transaction_type,
+    amount,
+    currency,
+    channel,
+    merchant,
+    status,
+    transaction_ts,
+    source_system
+  FROM deduplicated
 ) AS src
 ON tgt.transaction_id = src.transaction_id
-WHEN MATCHED THEN
+WHEN MATCHED AND (
+  tgt.account_id IS DISTINCT FROM src.account_id
+  OR tgt.customer_id IS DISTINCT FROM src.customer_id
+  OR tgt.transaction_type IS DISTINCT FROM src.transaction_type
+  OR tgt.amount IS DISTINCT FROM src.amount
+  OR tgt.currency IS DISTINCT FROM src.currency
+  OR tgt.channel IS DISTINCT FROM src.channel
+  OR tgt.merchant IS DISTINCT FROM src.merchant
+  OR tgt.status IS DISTINCT FROM src.status
+  OR tgt.transaction_ts IS DISTINCT FROM src.transaction_ts
+  OR tgt.source_system IS DISTINCT FROM src.source_system
+) THEN
   UPDATE SET
     account_id = src.account_id,
     customer_id = src.customer_id,

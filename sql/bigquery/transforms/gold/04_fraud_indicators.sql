@@ -1,3 +1,6 @@
+-- Intentional: keep all statuses (SUCCESS, FAILED, REVERSED) so repeated high-value
+-- declined attempts are still flagged as a fraud signal. Produces a cumulative
+-- all-time high-value summary per account stamped with today's snapshot_date.
 MERGE `{project_id}.{gold_dataset}.fraud_indicators` AS tgt
 USING (
   SELECT
